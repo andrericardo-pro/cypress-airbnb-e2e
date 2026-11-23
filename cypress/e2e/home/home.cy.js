@@ -1,30 +1,12 @@
+import HomePage from '../../pages/HomePage';
 
-describe('Airbnb - Home Page', () => {
+describe('Airbnb - página inicial', () => {
+    const home = new HomePage();
 
-    beforeEach(() => {
-        cy.visit('/');
+    beforeEach(() => home.visit());
+
+    it('TC001 - carrega a página inicial', () => {
+        home.validateHomePage();
+        cy.title().should('not.be.empty');
     });
-
-    it('TC001 - Deve carregar a página inicial', () => {
-
-        cy.visit('/');
-
-        // Validar domínio
-        cy.location('hostname')
-            .should('match', /(^|\.)airbnb\.com\.br$/);
-
-        // Validar título da página
-        cy.title()
-            .should('not.be.empty');
-
-        // Validar carregamento do conteúdo    
-        cy.get('body')
-            .should('be.visible');
-
-        // Verifica se existe no DOM
-        cy.get('main')
-            .should('exist');
-
-    });
-
 });

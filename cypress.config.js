@@ -1,6 +1,7 @@
 const { defineConfig } = require("cypress");
 
 module.exports = defineConfig({
+  projectId: 'vne3ff',
   e2e: {
     baseUrl: "https://www.airbnb.com.br",
 

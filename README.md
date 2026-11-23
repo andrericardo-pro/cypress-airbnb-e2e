@@ -1,51 +1,57 @@
-# Airbnb E2E Automation with Cypress
+# Automação E2E do Airbnb
 
-Projeto de automação de testes End-to-End utilizando Cypress e JavaScript, desenvolvido para demonstrar técnicas de automação de testes funcionais em uma plataforma de hospedagem.
+Suíte de testes funcionais em Cypress e JavaScript para a jornada de pesquisa de acomodações no site público do Airbnb Brasil.
 
-## Tecnologias
+## Requisitos
 
-- Cypress
-- JavaScript
-- Node.js
-- Git
-- GitHub Actions
-- Mochawesome
+- Node.js compatível com a versão do Cypress definida em `package-lock.json`.
+- Dependências instaladas com `npm ci`.
+- Acesso ao site público do Airbnb. O conteúdo e a disponibilidade podem variar por localização, consentimento, mudanças no site e proteções contra automação.
 
-## Objetivos
-
-Automatizar jornadas de usuários na plataforma Airbnb, contemplando cenários positivos e negativos.
-
-## Escopo dos testes
-
-- Home page validation
-- Destination search
-- Check-in and check-out selection
-- Guest selection
-- Search filters
-- Accommodation details validation
-
-## Quality Practices
-
-- Test automation best practices
-- Reusable custom commands
-- Test data management
-- Independent test scenarios
-- CI/CD integration
-- Execution reports and screenshots
-
-## Execution
+## Instalação e execução
 
 ```bash
-npm install
+npm ci
 npm run cy:open
 ```
 
-Para executar em modo headless:
+Para executar todos os testes em modo headless ou somente os testes de pesquisa:
 
 ```bash
 npm run cy:run
+npm run cy:search
 ```
 
-## Disclaimer
+O Cypress grava vídeos e screenshots de falhas em `cypress/videos` e `cypress/screenshots` durante as execuções. Os arquivos desses diretórios são evidências geradas, não fontes da suíte.
 
-This project is intended for educational and portfolio purposes. Tests interact with a publicly accessible third-party website and may be affected by changes in its interface, availability, or access restrictions. No real bookings or payments are performed.
+## Cobertura atual
+
+| Caso | Validação |
+| --- | --- |
+| TC001 | Página inicial, conteúdo visível e elemento `main` |
+| TC002 | Controles de destino, datas, hóspedes e busca |
+| TC003 | Destino Manaus |
+| TC004 | Abertura do calendário |
+| TC005 | Seleção do check-in |
+| TC006 | Seleção de checkout posterior ao check-in |
+| TC007 | Incremento de adultos |
+| TC008 | Total de dois hóspedes |
+| TC009 | Envio da pesquisa com destino, datas e hóspedes |
+| TC010 | Carregamento de acomodações nos resultados |
+
+Datas são calculadas a partir do dia de execução para evitar períodos vencidos. Cada caso começa com uma nova visita à página; os casos relacionados à busca preparam os dados de que precisam.
+
+## Organização
+
+- `cypress/e2e/`: casos funcionais por área.
+- `cypress/pages/`: Page Objects e seletores.
+- `cypress/fixtures/`: dados de teste.
+- `cypress/diagnostics/`: investigações manuais fora da suíte executável.
+- `cypress/support/`: suporte carregado pelo Cypress e comandos compartilhados.
+- `.github/workflows/cypress.yml`: execução no GitHub Actions em pushes e pull requests para `main`.
+
+Os seletores priorizam `data-testid` e atributos acessíveis. Como o Airbnb é um site real de terceiros, mudanças na interface e bloqueios de automação podem afetar a execução.
+
+## Próximas etapas
+
+Filtros, detalhes de acomodações, cenários negativos e relatórios HTML dedicados seguem fora do escopo funcional inicial. Screenshots de falhas, vídeos e execução no GitHub Actions já estão configurados.
