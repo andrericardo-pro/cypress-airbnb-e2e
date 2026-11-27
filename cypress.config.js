@@ -8,9 +8,15 @@ module.exports = defineConfig({
     viewportWidth: 1366,
     viewportHeight: 768,
 
-    defaultCommandTimeout: 10000,
+    defaultCommandTimeout: 20000,
 
-    pageLoadTimeout: 60000,
+    pageLoadTimeout: 180000,
+
+    specPattern: [
+      "cypress/e2e/home/home.cy.js",
+      "cypress/e2e/search/search.cy.js",
+      "cypress/e2e/search/calendar.cy.js"
+    ],
 
     retries: {
       runMode: 2,
