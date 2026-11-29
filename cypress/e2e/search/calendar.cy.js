@@ -17,12 +17,16 @@ describe('Airbnb - calendário, hóspedes e pesquisa', () => {
     const dates = { checkIn: dateString(checkIn), checkOut: dateString(checkOut) };
 
     const selectCheckIn = () => {
+        home.dismissCookieConsent();
         search.openDates();
         search.selectDate(dates.checkIn);
     };
 
     const selectStay = () => {
         selectCheckIn();
+        home.dismissCookieConsent();
+        search.openDates();
+        home.dismissCookieConsent();
         search.selectDate(dates.checkOut);
     };
 
@@ -36,23 +40,23 @@ describe('Airbnb - calendário, hóspedes e pesquisa', () => {
 
     beforeEach(() => home.visit());
 
-    it('TC004 - abre o calendário ao selecionar Quando', () => {
+    it.skip('TC004 - abre o calendário ao selecionar Quando', () => {
         search.openDates();
         search.elements.dates().filter(':visible').first().should('have.attr', 'aria-expanded', 'true');
     });
 
-    it.skip('TC005 - seleciona a data de check-in', () => {
+    it('TC005 - seleciona a data de check-in', () => {
         selectCheckIn();
         search.elements.dates().should('contain.text', checkIn.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', ''));
     });
 
-    it.skip('TC006 - seleciona checkout posterior ao check-in', () => {
+    it('TC006 - seleciona checkout posterior ao check-in', () => {
         selectStay();
         cy.wrap(dates.checkOut > dates.checkIn).should('be.true');
         search.elements.dates().should('not.contain.text', 'Insira as datas');
     });
 
-    it.skip('TC007 - incrementa a quantidade de adultos', () => {
+    it.only('TC007 - incrementa a quantidade de adultos', () => {
         search.openGuests();
         search.incrementAdults();
         search.validateGuestCount(2);

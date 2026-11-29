@@ -3,9 +3,12 @@
         destination: () => cy.get('[data-testid="structured-search-input-field-query"]'),
         searchButton: () => cy.get('[data-testid="structured-search-input-search-button"]'),
         dates: () => cy.get(
-            '[data-testid="big-search"] [role="button"][aria-label*="Quando"], ' +
-            '[data-testid="big-search"] [role="button"]:contains("Quando"), ' +
-            '[data-testid="big-search"] [role="button"]:contains("Qualquer dia")'
+            '[role="button"][aria-label*="Quando"], ' +
+            '[role="button"]:contains("Quando"), ' +
+            '[role="button"]:contains("Qualquer dia"), ' +
+            'button[aria-label*="Quando"], ' +
+            'button:contains("Quando"), ' +
+            'button:contains("Qualquer dia")'
         ),
         guests: () => cy.get(
             '[data-testid="big-search"] [role="button"][aria-label*="Quem"], ' +
@@ -42,8 +45,6 @@
             });
         this.elements.dates().filter(':visible').first()
             .should('have.attr', 'aria-expanded', 'true');
-        cy.get('[data-testid="big-search"] [aria-busy="true"]', { timeout: 30000 })
-            .should('not.exist');
     }
 
     selectDate(date) {
@@ -61,69 +62,62 @@
                 `[data-date-string="${date}"], [data-testid="calendar-day-${date}"]`
             );
             if ($date.length) {
-                cy.wrap($date.first())
-                    .should('be.visible').then(($element) => $element[0].click());
+                expect($date.first()).to.be.visible;
+                $date[0].click();
                 return;
             }
 
             const findCalendarDay = ($currentBody) => {
                 const visibleElements = [...$currentBody[0].querySelectorAll('*')]
-                    .filter((element) => element.getClientRects().length > 0);
-                const monthHeading = visibleElements
+                    .filter((element) => Cypress.$(element).is(':visible'));
+                const monthHeadings = visibleElements
+                    .filter((element) => /^[a-z]+ de \d{4}$/.test(normalize(element.textContent || '')));
+                const monthHeading = monthHeadings
                     .filter((element) => normalize(element.textContent || '') === monthLabel)
                     .sort((left, right) => left.getBoundingClientRect().width
                         - right.getBoundingClientRect().width)[0];
                 if (!monthHeading) return null;
 
                 const monthRect = monthHeading.getBoundingClientRect();
+                const monthCenters = [...new Set(monthHeadings.map((element) =>
+                    normalize(element.textContent || '')
+                ))].map((label) => {
+                    const heading = monthHeadings
+                        .filter((element) => normalize(element.textContent || '') === label)
+                        .sort((left, right) => left.getBoundingClientRect().width
+                            - right.getBoundingClientRect().width)[0];
+                    const rect = heading.getBoundingClientRect();
+                    return Math.round(rect.left + rect.width / 2);
+                }).sort((left, right) => left - right);
+                const headingCenter = Math.round(monthRect.left + monthRect.width / 2);
+                const targetMonthCenter = monthCenters.reduce((nearest, center) =>
+                    Math.abs(center - headingCenter) < Math.abs(nearest - headingCenter) ? center : nearest
+                );
                 const dateCandidates = visibleElements
                     .filter((element) => normalize(element.innerText || element.textContent || '') === dayNumber
                         && element.getBoundingClientRect().top > monthRect.bottom
                         && element.getBoundingClientRect().top < monthRect.bottom + 240);
-                const rawCenters = dateCandidates.map((element) => {
-                    const rect = element.getBoundingClientRect();
-                    return Math.round(rect.left + rect.width / 2);
-                }).sort((left, right) => left - right);
-                const centers = rawCenters.reduce((groups, center) => {
-                    const currentGroup = groups[groups.length - 1];
-                    if (!currentGroup || center - currentGroup[currentGroup.length - 1] > 8) {
-                        groups.push([center]);
-                    } else {
-                        currentGroup.push(center);
-                    }
-                    return groups;
-                }, []).map((group) => group[Math.floor(group.length / 2)]);
-                if (!centers.length) return null;
-
-                const currentDate = new Date();
-                const targetMonthIndex = selectedDate.getFullYear() === currentDate.getFullYear()
-                    && selectedDate.getMonth() === currentDate.getMonth() ? 0 : 1;
-                const targetCenter = centers[Math.min(targetMonthIndex, centers.length - 1)];
                 const targetColumn = dateCandidates.filter((element) => {
                     const rect = element.getBoundingClientRect();
-                    return Math.abs(Math.round(rect.left + rect.width / 2) - targetCenter) <= 8;
+                    const center = Math.round(rect.left + rect.width / 2);
+                    const nearestMonthCenter = monthCenters.reduce((nearest, monthCenter) =>
+                        Math.abs(monthCenter - center) < Math.abs(nearest - center)
+                            ? monthCenter : nearest
+                    );
+                    return nearestMonthCenter === targetMonthCenter;
                 });
+                if (!targetColumn.length) return null;
                 const dayLabel = targetColumn
-                    .filter((element) => element.matches('button, [role="button"]'))
+                    .filter((element) => element.matches('button, [role="button"]')
+                        && Cypress.$(element).is(':visible'))
                     .sort((left, right) => left.getBoundingClientRect().width * left.getBoundingClientRect().height
                         - right.getBoundingClientRect().width * right.getBoundingClientRect().height)[0]
-                    || targetColumn.sort((left, right) => left.getBoundingClientRect().width * left.getBoundingClientRect().height
+                    || targetColumn.filter((element) => Cypress.$(element).is(':visible'))
+                        .sort((left, right) => left.getBoundingClientRect().width * left.getBoundingClientRect().height
                         - right.getBoundingClientRect().width * right.getBoundingClientRect().height)[0];
                 if (!dayLabel) return null;
 
-                let dayCell = dayLabel;
-                for (let parent = dayLabel.parentElement; parent && parent !== $currentBody[0]; parent = parent.parentElement) {
-                    const rect = parent.getBoundingClientRect();
-                    if (parent.matches('button, [role="button"]')
-                        || (window.getComputedStyle(parent).cursor === 'pointer'
-                            && rect.width <= 80 && rect.height <= 80)) {
-                        dayCell = parent;
-                        break;
-                    }
-                    if (rect.width > 80 || rect.height > 80) break;
-                    dayCell = parent;
-                }
-                return dayCell;
+                return dayLabel;
             };
 
             cy.get('body')
@@ -132,13 +126,8 @@
                 })
                 .then(($currentBody) => {
                     const day = findCalendarDay($currentBody);
-                    const dayRect = day.getBoundingClientRect();
-                    const bodyRect = $currentBody[0].getBoundingClientRect();
-                    cy.wrap($currentBody).click(
-                        dayRect.left - bodyRect.left + dayRect.width / 2,
-                        dayRect.top - bodyRect.top + dayRect.height / 2,
-                        { force: true, waitForAnimations: false, scrollBehavior: false }
-                    );
+                    expect(day, `dia ${date} no calendário`).to.be.visible;
+                    day.click();
                 });
         });
     }
@@ -165,7 +154,7 @@
     }
 
     validateGuestCount(count) {
-        cy.get('body').should('contain.text', `${count} hÃ³spedes`);
+        cy.get('body').should('contain.text', `${count} hóspedes`);
     }
 
     submitSearch() {
