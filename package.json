@@ -8,10 +8,11 @@
     "cy:run": "cypress run",
     "cy:chrome": "cypress run --browser chrome",
     "cy:headed": "cypress run --headed",
-    "cy:home": "cypress run --browser chrome --spec cypress/e2e/home/home.cy.js"
+    "cy:home": "cypress run --browser chrome --spec cypress/e2e/home/home.cy.js",
+    "cy:search": "cypress run --browser chrome --spec cypress/e2e/search/search.cy.js",
+    "cy:calendar": "cypress run --browser chrome --spec cypress/e2e/search/calendar.cy.js"
   },
   "author": "André Ricardo",
-  "license": "ISC",
   "name": "cypress-airbnb-e2e",
   "version": "1.0.0",
   "description": "",
