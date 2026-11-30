@@ -12,12 +12,6 @@ module.exports = defineConfig({
 
     pageLoadTimeout: 180000,
 
-    specPattern: [
-      "cypress/e2e/home/home.cy.js",
-      "cypress/e2e/search/search.cy.js",
-      "cypress/e2e/search/calendar.cy.js"
-    ],
-
     retries: {
       runMode: 2,
       openMode: 0
