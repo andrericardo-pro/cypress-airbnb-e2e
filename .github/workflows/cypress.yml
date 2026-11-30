@@ -31,4 +31,3 @@ jobs:
         with:
           install: false
           browser: chrome
-          config: baseUrl=https://www.airbnb.com.br
