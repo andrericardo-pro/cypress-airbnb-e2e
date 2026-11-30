@@ -24,33 +24,22 @@
             );
         };
 
-        let searchReadySince;
+        let pageReadySince;
         cy.get('body', { timeout: 30000 })
             .should(($body) => {
                 const consentButton = getConsentButton($body);
-                const searchInputVisible = [...$body.find(
-                    '[data-testid="structured-search-input-field-query"]'
-                )].some((input) => {
-                    const style = window.getComputedStyle(input);
-                    return input.getClientRects().length > 0
-                        && style.visibility !== 'hidden'
-                        && style.display !== 'none'
-                        && Number(style.opacity) > 0;
-                });
-                if (consentButton) return;
-                if (!searchInputVisible) {
-                    searchReadySince = undefined;
-                    expect(searchInputVisible, 'busca pronta').to.be.true;
+                if (consentButton) {
+                    pageReadySince = undefined;
                     return;
                 }
-                if (searchReadySince === undefined) searchReadySince = Date.now();
-                expect(Date.now() - searchReadySince, 'busca pronta sem modal tardio')
+                if (pageReadySince === undefined) pageReadySince = Date.now();
+                expect(Date.now() - pageReadySince, 'página estável sem modal tardio')
                     .to.be.at.least(2000);
             })
             .then(($body) => {
                 const consentButton = getConsentButton($body);
                 if (consentButton) {
-                    cy.wrap(consentButton).click({ force: true });
+                    consentButton.click();
                     cy.get('body').should(($currentBody) => {
                         expect(getConsentButton($currentBody), 'botão de consentimento visível')
                             .not.to.exist;
@@ -60,7 +49,21 @@
     }
 
     waitForSearchReady() {
-        cy.get('[data-testid="structured-search-input-field-query"]', { timeout: 30000 })
+        const searchInput = '[data-testid="structured-search-input-field-query"]';
+        cy.get('body').then(($body) => {
+            const inputVisible = [...$body.find(searchInput)]
+                .some((input) => Cypress.$(input).is(':visible'));
+            if (inputVisible) return;
+
+            const searchControl = [...$body.find('[role="button"], button')].find((element) => {
+                const label = `${element.getAttribute('aria-label') || ''} `
+                    + `${element.innerText || element.textContent || ''}`;
+                return Cypress.$(element).is(':visible')
+                    && /inicie sua busca/i.test(label);
+            });
+            if (searchControl) searchControl.click();
+        });
+        cy.get(searchInput, { timeout: 30000 })
             .should('be.visible');
     }
 

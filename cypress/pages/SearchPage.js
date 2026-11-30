@@ -30,7 +30,8 @@
 
     enterDestination(destination) {
         this.elements.destination().should('be.visible').and('have.value', '');
-        this.elements.destination().type(`${destination}{enter}`);
+        this.elements.destination().type(destination);
+        this.elements.destination().should('have.value', destination);
     }
 
     validateDestination(destination) {
@@ -150,11 +151,33 @@
     }
 
     incrementAdults() {
-        this.elements.adultIncrement().should('be.visible').and('be.enabled').click();
+        this.elements.adultIncrement().should('be.visible').and('be.enabled')
+            .then(($button) => $button[0].click());
     }
 
     validateGuestCount(count) {
-        cy.get('body').should('contain.text', `${count} hóspedes`);
+        cy.get('body').should(($body) => {
+            const text = $body.text().replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+            expect(text).to.include(`${count} hóspedes`);
+        });
+    }
+
+    validateAdultCount(count) {
+        this.elements.adultIncrement().should('be.visible').then(($button) => {
+            let row = $button[0].parentElement;
+            let actualCount;
+            while (row && row.tagName !== 'BODY') {
+                const match = (row.innerText || '')
+                    .replace(/\u00a0/g, ' ')
+                    .match(/(?:^|\s)(\d+)\s+Adultos\b/i);
+                if (match) {
+                    actualCount = Number(match[1]);
+                    break;
+                }
+                row = row.parentElement;
+            }
+            expect(actualCount, 'contador de adultos').to.equal(count);
+        });
     }
 
     submitSearch() {

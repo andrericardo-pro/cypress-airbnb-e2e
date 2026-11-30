@@ -30,17 +30,30 @@ describe('Airbnb - calendário, hóspedes e pesquisa', () => {
         search.selectDate(dates.checkOut);
     };
 
+    const openGuestSelector = () => {
+        home.dismissCookieConsent();
+        search.openGuests();
+        home.dismissCookieConsent();
+    };
+
+    const incrementAdults = () => {
+        search.incrementAdults();
+        home.dismissCookieConsent();
+    };
+
     const prepareSearch = () => {
+        home.dismissCookieConsent();
         search.enterDestination('Manaus');
         selectStay();
-        search.openGuests();
-        search.incrementAdults();
+        openGuestSelector();
+        incrementAdults();
+        incrementAdults();
         search.validateGuestCount(2);
     };
 
     beforeEach(() => home.visit());
 
-    it.skip('TC004 - abre o calendário ao selecionar Quando', () => {
+    it('TC004 - abre o calendário ao selecionar Quando', () => {
         search.openDates();
         search.elements.dates().filter(':visible').first().should('have.attr', 'aria-expanded', 'true');
     });
@@ -56,26 +69,28 @@ describe('Airbnb - calendário, hóspedes e pesquisa', () => {
         search.elements.dates().should('not.contain.text', 'Insira as datas');
     });
 
-    it.only('TC007 - incrementa a quantidade de adultos', () => {
-        search.openGuests();
-        search.incrementAdults();
+    it('TC007 - incrementa a quantidade de adultos', () => {
+        openGuestSelector();
+        incrementAdults();
+        incrementAdults();
+        search.validateAdultCount(2);
+    });
+
+    it('TC008 - apresenta corretamente dois hóspedes', () => {
+        openGuestSelector();
+        incrementAdults();
+        incrementAdults();
         search.validateGuestCount(2);
     });
 
-    it.skip('TC008 - apresenta corretamente dois hóspedes', () => {
-        search.openGuests();
-        search.incrementAdults();
-        search.validateGuestCount(2);
-    });
-
-    it.skip('TC009 - executa a pesquisa com destino, datas e dois adultos', () => {
+    it('TC009 - executa a pesquisa com destino, datas e dois adultos', () => {
         prepareSearch();
         search.submitSearch();
-        cy.location('search', { timeout: 30000 }).should('include', 'query=Manaus');
+        cy.location('pathname', { timeout: 30000 }).should('include', '/s/Manaus/homes');
         cy.location('search').should('include', 'adults=2');
     });
 
-    it.skip('TC010 - carrega acomodações nos resultados', () => {
+    it('TC010 - carrega acomodações nos resultados', () => {
         prepareSearch();
         search.submitSearch();
         listing.validateLoadedResults();
