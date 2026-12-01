@@ -128,7 +128,25 @@
                 .then(($currentBody) => {
                     const day = findCalendarDay($currentBody);
                     expect(day, `dia ${date} no calendário`).to.be.visible;
-                    day.click();
+                    const details = {
+                        date,
+                        tag: day.tagName,
+                        text: (day.innerText || day.textContent || '').trim(),
+                        href: day.getAttribute('href'),
+                        ariaLabel: day.getAttribute('aria-label'),
+                        role: day.getAttribute('role'),
+                        outerHTML: day.outerHTML,
+                    };
+
+                    Cypress.log({
+                        name: 'selectDate',
+                        message: `Elemento encontrado para ${date}: ${JSON.stringify(details)}`,
+                    });
+                    cy.log(`Elemento encontrado para ${date}: ${JSON.stringify(details)}`);
+
+                    cy.wrap(day).click().then(() => {
+                        Cypress.log({ name: 'selectDate', message: `Clique concluído para ${date}` });
+                    });
                 });
         });
     }
