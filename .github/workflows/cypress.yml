@@ -31,3 +31,15 @@ jobs:
         with:
           install: true
           browser: chrome
+          config: video=true,screenshotOnRunFailure=true
+
+      - name: Upload Cypress diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-diagnostics
+          path: |
+            cypress/screenshots
+            cypress/videos
+          if-no-files-found: ignore
+          retention-days: 7
