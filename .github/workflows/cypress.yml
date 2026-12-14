@@ -29,6 +29,9 @@ jobs:
       - name: Run Cypress tests
         continue-on-error: true
         uses: cypress-io/github-action@v6
+        env:
+          DEBUG: cypress:*
+          DEBUG_DEPTH: 5
         with:
           install: true
           browser: chrome
