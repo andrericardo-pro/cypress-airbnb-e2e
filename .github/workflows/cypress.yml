@@ -27,11 +27,25 @@ jobs:
         run: npm ci
 
       - name: Run Cypress tests
+        continue-on-error: true
         uses: cypress-io/github-action@v6
         with:
           install: true
           browser: chrome
           config: video=true,screenshotOnRunFailure=true
+          env: DEBUG=cypress:*,DEBUG_DEPTH=5
+
+      - name: Print Cypress diagnostic files
+        if: always()
+        shell: bash
+        run: |
+          find cypress -maxdepth 4 -type f -print
+          for file in cypress/results/*.json cypress/screenshots/**/*.json; do
+            if [ -f "$file" ]; then
+              echo "--- $file ---"
+              cat "$file"
+            fi
+          done
 
       - name: Upload Cypress diagnostics
         if: always()
@@ -43,3 +57,7 @@ jobs:
             cypress/videos
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Preserve Cypress test failure
+        if: always()
+        run: exit 1

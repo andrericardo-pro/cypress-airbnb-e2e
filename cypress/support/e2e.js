@@ -17,17 +17,25 @@
 import './commands'
 
 Cypress.on('fail', (error, runnable) => {
-  const currentUrl = window.location.href;
-  const testTitle = runnable.titlePath().join(' -- ');
+  let currentUrl;
+  try {
+    currentUrl = window.location.href;
+  } catch (diagnosticError) {
+    currentUrl = `unavailable: ${diagnosticError.message}`;
+  }
 
-  console.error('[Cypress failure diagnostics]', JSON.stringify({
-    testTitle,
+  const diagnostics = {
+    testTitle: runnable.titlePath().join(' -- '),
     currentUrl,
     baseUrl: Cypress.config('baseUrl'),
     errorName: error.name,
     errorMessage: error.message,
     stack: error.stack,
-  }, null, 2));
+    command: Cypress.currentTest,
+  };
+  const serialized = JSON.stringify(diagnostics, null, 2);
+  console.error(`[Cypress failure diagnostics]\n${serialized}`);
+  Cypress.log({ name: 'failure diagnostics', message: serialized });
 
   throw error;
 });
