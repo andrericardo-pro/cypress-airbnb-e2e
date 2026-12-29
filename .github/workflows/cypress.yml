@@ -27,7 +27,6 @@ jobs:
         run: npm ci
 
       - name: Run Cypress tests
-        continue-on-error: true
         uses: cypress-io/github-action@v6
         env:
           DEBUG: cypress:*
@@ -60,7 +59,3 @@ jobs:
             cypress/videos
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Preserve Cypress test failure
-        if: always()
-        run: exit 1
