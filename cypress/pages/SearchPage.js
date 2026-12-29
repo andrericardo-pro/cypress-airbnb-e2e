@@ -51,104 +51,21 @@
     selectDate(date) {
         this.openDates();
         const selectedDate = new Date(`${date}T12:00:00`);
-        const dayNumber = String(selectedDate.getDate());
-        const monthLabel = selectedDate.toLocaleDateString('pt-BR', {
-            month: 'long', year: 'numeric'
-        }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const normalize = (value) => value.normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const dayLabel = selectedDate.toLocaleDateString('pt-BR', {
+            day: 'numeric', month: 'long', year: 'numeric'
+        }).replace(/\./g, '');
+        const dateSelector = `[data-date-string="${date}"], `
+            + `[data-testid="calendar-day-${date}"], `
+            + `button[aria-label*="${dayLabel}"], `
+            + `[role="button"][aria-label*="${dayLabel}"]`;
 
-        cy.get('body').then(($body) => {
-            const $date = $body.find(
-                `[data-date-string="${date}"], [data-testid="calendar-day-${date}"]`
-            );
-            if ($date.length) {
-                expect($date.first()).to.be.visible;
-                $date[0].click();
-                return;
-            }
-
-            const findCalendarDay = ($currentBody) => {
-                const visibleElements = [...$currentBody[0].querySelectorAll('*')]
-                    .filter((element) => Cypress.$(element).is(':visible'));
-                const monthHeadings = visibleElements
-                    .filter((element) => /^[a-z]+ de \d{4}$/.test(normalize(element.textContent || '')));
-                const monthHeading = monthHeadings
-                    .filter((element) => normalize(element.textContent || '') === monthLabel)
-                    .sort((left, right) => left.getBoundingClientRect().width
-                        - right.getBoundingClientRect().width)[0];
-                if (!monthHeading) return null;
-
-                const monthRect = monthHeading.getBoundingClientRect();
-                const monthCenters = [...new Set(monthHeadings.map((element) =>
-                    normalize(element.textContent || '')
-                ))].map((label) => {
-                    const heading = monthHeadings
-                        .filter((element) => normalize(element.textContent || '') === label)
-                        .sort((left, right) => left.getBoundingClientRect().width
-                            - right.getBoundingClientRect().width)[0];
-                    const rect = heading.getBoundingClientRect();
-                    return Math.round(rect.left + rect.width / 2);
-                }).sort((left, right) => left - right);
-                const headingCenter = Math.round(monthRect.left + monthRect.width / 2);
-                const targetMonthCenter = monthCenters.reduce((nearest, center) =>
-                    Math.abs(center - headingCenter) < Math.abs(nearest - headingCenter) ? center : nearest
-                );
-                const dateCandidates = visibleElements
-                    .filter((element) => normalize(element.innerText || element.textContent || '') === dayNumber
-                        && element.getBoundingClientRect().top > monthRect.bottom
-                        && element.getBoundingClientRect().top < monthRect.bottom + 240);
-                const targetColumn = dateCandidates.filter((element) => {
-                    const rect = element.getBoundingClientRect();
-                    const center = Math.round(rect.left + rect.width / 2);
-                    const nearestMonthCenter = monthCenters.reduce((nearest, monthCenter) =>
-                        Math.abs(monthCenter - center) < Math.abs(nearest - center)
-                            ? monthCenter : nearest
-                    );
-                    return nearestMonthCenter === targetMonthCenter;
-                });
-                if (!targetColumn.length) return null;
-                const dayLabel = targetColumn
-                    .filter((element) => element.matches('button, [role="button"]')
-                        && Cypress.$(element).is(':visible'))
-                    .sort((left, right) => left.getBoundingClientRect().width * left.getBoundingClientRect().height
-                        - right.getBoundingClientRect().width * right.getBoundingClientRect().height)[0]
-                    || targetColumn.filter((element) => Cypress.$(element).is(':visible'))
-                        .sort((left, right) => left.getBoundingClientRect().width * left.getBoundingClientRect().height
-                        - right.getBoundingClientRect().width * right.getBoundingClientRect().height)[0];
-                if (!dayLabel) return null;
-
-                return dayLabel;
-            };
-
-            cy.get('body')
-                .should(($currentBody) => {
-                    expect(findCalendarDay($currentBody), `dia ${date} no calendário`).to.exist;
-                })
-                .then(($currentBody) => {
-                    const day = findCalendarDay($currentBody);
-                    expect(day, `dia ${date} no calendário`).to.be.visible;
-                    const details = {
-                        date,
-                        tag: day.tagName,
-                        text: (day.innerText || day.textContent || '').trim(),
-                        href: day.getAttribute('href'),
-                        ariaLabel: day.getAttribute('aria-label'),
-                        role: day.getAttribute('role'),
-                        outerHTML: day.outerHTML,
-                    };
-
-                    Cypress.log({
-                        name: 'selectDate',
-                        message: `Elemento encontrado para ${date}: ${JSON.stringify(details)}`,
-                    });
-                    cy.log(`Elemento encontrado para ${date}: ${JSON.stringify(details)}`);
-
-                    cy.wrap(day).click().then(() => {
-                        Cypress.log({ name: 'selectDate', message: `Clique concluído para ${date}` });
-                    });
-                });
-        });
+        // O atributo acessível identifica o dia sem confundir números repetidos
+        // que aparecem nos dois meses do calendário.
+        cy.get(dateSelector, { timeout: 20000 })
+            .filter(':visible')
+            .first()
+            .should('be.enabled')
+            .click();
     }
 
     openGuests() {
