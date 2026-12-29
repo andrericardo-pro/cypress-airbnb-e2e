@@ -38,6 +38,11 @@
         this.elements.destination().should('have.value', destination);
     }
 
+    normalizeCalendarText(value) {
+        return value.normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     openDates() {
         this.elements.dates().filter(':visible').first()
             .should('be.visible')
@@ -51,21 +56,64 @@
     selectDate(date) {
         this.openDates();
         const selectedDate = new Date(`${date}T12:00:00`);
-        const dayLabel = selectedDate.toLocaleDateString('pt-BR', {
-            day: 'numeric', month: 'long', year: 'numeric'
-        }).replace(/\./g, '');
-        const dateSelector = `[data-date-string="${date}"], `
-            + `[data-testid="calendar-day-${date}"], `
-            + `button[aria-label*="${dayLabel}"], `
-            + `[role="button"][aria-label*="${dayLabel}"]`;
+        const dayNumber = String(selectedDate.getDate());
+        const monthLabel = selectedDate.toLocaleDateString('pt-BR', {
+            month: 'long', year: 'numeric'
+        }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const dateSelector = `[data-date-string="${date}"], [data-testid="calendar-day-${date}"]`;
 
-        // O atributo acessível identifica o dia sem confundir números repetidos
-        // que aparecem nos dois meses do calendário.
-        cy.get(dateSelector, { timeout: 20000 })
-            .filter(':visible')
-            .first()
-            .should('be.enabled')
-            .click();
+        cy.get('body').should(($body) => {
+            const explicitDate = [...$body[0].querySelectorAll(dateSelector)]
+                .find((element) => Cypress.$(element).is(':visible'));
+            if (explicitDate) return;
+            expect(this.findCalendarDay($body, monthLabel, dayNumber), `dia ${date} no calendário`)
+                .to.exist;
+        }).then(($body) => {
+            const explicitDate = [...$body[0].querySelectorAll(dateSelector)]
+                .find((element) => Cypress.$(element).is(':visible'));
+            const day = explicitDate || this.findCalendarDay($body, monthLabel, dayNumber);
+            expect(day, `dia ${date} no calendário`).to.exist;
+            // O Airbnb substitui os botões durante a animação do calendário;
+            // clicar no nó já resolvido evita que a espera de actionability do
+            // Cypress tente usar uma referência removida pelo re-render.
+            day.click();
+        });
+    }
+
+    findCalendarDay($body, monthLabel, dayNumber) {
+        const visible = (element) => Cypress.$(element).is(':visible');
+        const headings = [...$body[0].querySelectorAll('*')]
+            .filter((element) => {
+                const label = this.normalizeCalendarText(element.textContent || '');
+                return visible(element) && /^[a-z]+ de \d{4}$/.test(label);
+            });
+        const targetHeadings = headings.filter((element) =>
+            this.normalizeCalendarText(element.textContent || '') === monthLabel);
+        const heading = targetHeadings.sort((left, right) =>
+            left.getBoundingClientRect().width - right.getBoundingClientRect().width)[0];
+        if (!heading) return null;
+
+        const monthCenters = [...new Set(headings.map((element) => {
+            const rect = element.getBoundingClientRect();
+            return Math.round(rect.left + rect.width / 2);
+        }))];
+        const targetRect = heading.getBoundingClientRect();
+        const targetCenter = Math.round(targetRect.left + targetRect.width / 2);
+        const candidates = [...$body[0].querySelectorAll('button, [role="button"]')]
+            .filter((element) => visible(element)
+                && this.normalizeCalendarText(element.innerText || element.textContent || '') === dayNumber
+                && element.getBoundingClientRect().top > targetRect.bottom
+                && element.getBoundingClientRect().top < targetRect.bottom + 260)
+            .filter((element) => {
+                const rect = element.getBoundingClientRect();
+                const center = Math.round(rect.left + rect.width / 2);
+                const nearestMonthCenter = monthCenters.reduce((nearest, monthCenter) =>
+                    Math.abs(monthCenter - center) < Math.abs(nearest - center)
+                        ? monthCenter : nearest
+                );
+                return nearestMonthCenter === targetCenter;
+            });
+        return candidates[0] || null;
     }
 
     openGuests() {

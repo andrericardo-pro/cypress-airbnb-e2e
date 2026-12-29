@@ -39,7 +39,9 @@
             .then(($body) => {
                 const consentButton = getConsentButton($body);
                 if (consentButton) {
-                    consentButton.click();
+                    // Use the Cypress interaction so the site's delegated
+                    // pointer/click handlers process the consent choice.
+                    cy.wrap(consentButton).click();
                     cy.get('body').should(($currentBody) => {
                         expect(getConsentButton($currentBody), 'botão de consentimento visível')
                             .not.to.exist;
